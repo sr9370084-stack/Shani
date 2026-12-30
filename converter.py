@@ -3,10 +3,10 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 
-class LEDEdit2014ChipConverter:
+class ShaniPixelMaster:
     def __init__(self, root):
         self.root = root
-        self.root.title("LEDEdit 2014 to W25Q64 Chip Converter (20-Port)")
+        self.root.title("Shani Pixel Master (20-Port)")
         self.root.geometry("520x470")
         self.root.resizable(False, False)
         self.root.configure(bg="#f1f5f9")
@@ -26,7 +26,7 @@ class LEDEdit2014ChipConverter:
         header.pack(fill="x")
         tk.Label(
             header,
-            text="LEDEdit 2014 -> W25Q64 Chip Converter",
+            text="Shani Pixel Master",
             font=("Segoe UI", 13, "bold"),
             fg="white",
             bg="#0f172a",
@@ -318,5 +318,5 @@ class LEDEdit2014ChipConverter:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    app = LEDEdit2014ChipConverter(root)
+    app = ShaniPixelMaster(root)
     root.mainloop()
