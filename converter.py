@@ -1,4 +1,5 @@
 import os
+import struct
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -7,7 +8,7 @@ class ShaniPixelMaster:
     def __init__(self, root):
         self.root = root
         self.root.title("Shani Pixel Master (20-Port)")
-        self.root.geometry("520x470")
+        self.root.geometry("540x520")
         self.root.resizable(False, False)
         self.root.configure(bg="#f1f5f9")
 
@@ -16,6 +17,7 @@ class ShaniPixelMaster:
         self.leds_var = tk.StringVar(value="50")
         self.color_var = tk.StringVar(value="GRB")
         self.chip_var = tk.StringVar(value="W25Q64 (8 MB)")
+        self.format_var = tk.StringVar(value="K69008D Header + Direct RGB (8MB Full)")
         self.port_map_var = tk.StringVar(value="Standard (1-8, 9-16, 17-20)")
         self.wiring_var = tk.StringVar(value="Top-to-Bottom (Parallel)")
 
@@ -54,7 +56,7 @@ class ShaniPixelMaster:
         tk.Entry(
             file_row,
             textvariable=self.input_file,
-            width=42,
+            width=44,
             font=("Segoe UI", 9),
             state="readonly",
         ).pack(side="left", padx=(0, 8), ipady=3)
@@ -69,44 +71,58 @@ class ShaniPixelMaster:
             relief="flat",
         ).pack(side="left")
 
+        tk.Label(
+            frame, text="Controller Format:", font=("Segoe UI", 10, "bold"), bg="#f1f5f9"
+        ).grid(row=2, column=0, sticky="w", pady=5)
+        ttk.Combobox(
+            frame,
+            textvariable=self.format_var,
+            values=[
+                "K69008D Header + Direct RGB (8MB Full)",
+                "Raw Parallel Bit-Packed (No Header)",
+            ],
+            state="readonly",
+            width=30,
+        ).grid(row=2, column=1, sticky="e", pady=5)
+
         tk.Label(frame, text="Total Ports:", font=("Segoe UI", 10), bg="#f1f5f9").grid(
-            row=2, column=0, sticky="w", pady=5
+            row=3, column=0, sticky="w", pady=5
         )
-        tk.Entry(frame, textvariable=self.ports_var, width=25, font=("Segoe UI", 10)).grid(
-            row=2, column=1, sticky="e", pady=5
+        tk.Entry(frame, textvariable=self.ports_var, width=33, font=("Segoe UI", 10)).grid(
+            row=3, column=1, sticky="e", pady=5
         )
 
         tk.Label(frame, text="LEDs per Port:", font=("Segoe UI", 10), bg="#f1f5f9").grid(
-            row=3, column=0, sticky="w", pady=5
+            row=4, column=0, sticky="w", pady=5
         )
-        tk.Entry(frame, textvariable=self.leds_var, width=25, font=("Segoe UI", 10)).grid(
-            row=3, column=1, sticky="e", pady=5
+        tk.Entry(frame, textvariable=self.leds_var, width=33, font=("Segoe UI", 10)).grid(
+            row=4, column=1, sticky="e", pady=5
         )
 
         tk.Label(
             frame, text="Color Order (WS2811/12):", font=("Segoe UI", 10), bg="#f1f5f9"
-        ).grid(row=4, column=0, sticky="w", pady=5)
+        ).grid(row=5, column=0, sticky="w", pady=5)
         ttk.Combobox(
             frame,
             textvariable=self.color_var,
             values=["GRB", "RGB", "BRG", "RBG"],
             state="readonly",
-            width=22,
-        ).grid(row=4, column=1, sticky="e", pady=5)
+            width=30,
+        ).grid(row=5, column=1, sticky="e", pady=5)
 
         tk.Label(frame, text="Flash Chip Size:", font=("Segoe UI", 10), bg="#f1f5f9").grid(
-            row=5, column=0, sticky="w", pady=5
+            row=6, column=0, sticky="w", pady=5
         )
         ttk.Combobox(
             frame,
             textvariable=self.chip_var,
             values=["W25Q64 (8 MB)", "W25Q32 (4 MB)", "W25Q16 (2 MB)"],
             state="readonly",
-            width=22,
-        ).grid(row=5, column=1, sticky="e", pady=5)
+            width=30,
+        ).grid(row=6, column=1, sticky="e", pady=5)
 
         tk.Label(frame, text="Board Port Order:", font=("Segoe UI", 10), bg="#f1f5f9").grid(
-            row=6, column=0, sticky="w", pady=5
+            row=7, column=0, sticky="w", pady=5
         )
         ttk.Combobox(
             frame,
@@ -117,19 +133,19 @@ class ShaniPixelMaster:
                 "K69008D Alt (8-15, 16-20, 1-7)",
             ],
             state="readonly",
-            width=22,
-        ).grid(row=6, column=1, sticky="e", pady=5)
+            width=30,
+        ).grid(row=7, column=1, sticky="e", pady=5)
 
         tk.Label(frame, text="Wiring Pattern:", font=("Segoe UI", 10), bg="#f1f5f9").grid(
-            row=7, column=0, sticky="w", pady=5
+            row=8, column=0, sticky="w", pady=5
         )
         ttk.Combobox(
             frame,
             textvariable=self.wiring_var,
             values=["Top-to-Bottom (Parallel)", "Zig-Zag (Snake)"],
             state="readonly",
-            width=22,
-        ).grid(row=7, column=1, sticky="e", pady=5)
+            width=30,
+        ).grid(row=8, column=1, sticky="e", pady=5)
 
         tk.Button(
             frame,
@@ -141,7 +157,7 @@ class ShaniPixelMaster:
             pady=8,
             relief="flat",
             cursor="hand2",
-        ).grid(row=8, column=0, columnspan=2, sticky="ew", pady=(18, 8))
+        ).grid(row=9, column=0, columnspan=2, sticky="ew", pady=(16, 8))
 
         self.status_label = tk.Label(
             frame,
@@ -150,7 +166,7 @@ class ShaniPixelMaster:
             fg="#475569",
             bg="#f1f5f9",
         )
-        self.status_label.grid(row=9, column=0, columnspan=2)
+        self.status_label.grid(row=10, column=0, columnspan=2)
 
     def browse_file(self):
         filename = filedialog.askopenfilename(
@@ -187,6 +203,26 @@ class ShaniPixelMaster:
                 return candidate
         return 512 if len(data) > 512 else 0
 
+    def build_k69008d_header(self, ports, leds_per_port, total_frames, raw_frame_size):
+        header = bytearray(b"\x20" * 512)
+        header[0:2] = b"MI"
+        header[2:4] = b"\x20\x20"
+        port_sig = b"2222222122"
+        header[4 : 4 + len(port_sig)] = port_sig
+        header[14:16] = b"\x20\x20"
+        struct.pack_into("<HHII", header, 16, ports, leds_per_port, total_frames, raw_frame_size)
+        for i in range(28, 64):
+            header[i] = 0x00
+        return header
+
+    def reorder_rgb(self, r, g, b, color_order):
+        if color_order == "GRB":
+            return (g, r, b)
+        if color_order == "BRG":
+            return (b, r, g)
+        if color_order == "RBG":
+            return (r, b, g)
+        return (r, g, b)
     def convert_file(self):
         in_path = self.input_file.get()
         if not in_path or not os.path.exists(in_path):
@@ -221,6 +257,7 @@ class ShaniPixelMaster:
             color_order = self.color_var.get()
             port_map = self.get_port_mapping(ports)
             zigzag = "Zig-Zag" in self.wiring_var.get()
+            use_header_rgb = "K69008D Header" in self.format_var.get()
 
             with open(in_path, "rb") as f:
                 data = f.read()
@@ -242,56 +279,81 @@ class ShaniPixelMaster:
                 self.status_label.config(text="Conversion failed.", fg="#dc2626")
                 return
 
-            parallel_frame_size = leds_per_port * 24 * 3
-            max_allowed_frames = max_chip_bytes // parallel_frame_size
+            output_data = bytearray()
             trimmed = False
 
-            if total_frames > max_allowed_frames:
-                total_frames = max_allowed_frames
-                trimmed = True
+            if use_header_rgb:
+                usable_bytes = max_chip_bytes - 512
+                max_allowed_frames = usable_bytes // raw_frame_size
+                if total_frames > max_allowed_frames:
+                    total_frames = max_allowed_frames
+                    trimmed = True
 
-            output_data = bytearray()
+                output_data.extend(
+                    self.build_k69008d_header(ports, leds_per_port, total_frames, raw_frame_size)
+                )
 
-            for frame_idx in range(total_frames):
-                offset = frame_idx * raw_frame_size
-                frame = payload[offset : offset + raw_frame_size]
+                for frame_idx in range(total_frames):
+                    offset = frame_idx * raw_frame_size
+                    frame = payload[offset : offset + raw_frame_size]
 
-                for led_idx in range(leds_per_port):
-                    port_colors = []
                     for physical_p in range(ports):
                         logical_p = port_map[physical_p]
-                        actual_led = (
-                            (leds_per_port - 1 - led_idx)
-                            if (zigzag and logical_p % 2 == 1)
-                            else led_idx
-                        )
-                        pixel_index = (logical_p * leds_per_port) + actual_led
+                        for led_idx in range(leds_per_port):
+                            actual_led = (
+                                (leds_per_port - 1 - led_idx)
+                                if (zigzag and logical_p % 2 == 1)
+                                else led_idx
+                            )
+                            pixel_index = (logical_p * leds_per_port) + actual_led
+                            r = frame[pixel_index * 3]
+                            g = frame[pixel_index * 3 + 1]
+                            b = frame[pixel_index * 3 + 2]
+                            output_data.extend(self.reorder_rgb(r, g, b, color_order))
 
-                        r = frame[pixel_index * 3]
-                        g = frame[pixel_index * 3 + 1]
-                        b = frame[pixel_index * 3 + 2]
+                if len(output_data) < max_chip_bytes:
+                    output_data.extend(b"\xff" * (max_chip_bytes - len(output_data)))
+            else:
+                parallel_frame_size = leds_per_port * 24 * 3
+                max_allowed_frames = max_chip_bytes // parallel_frame_size
+                if total_frames > max_allowed_frames:
+                    total_frames = max_allowed_frames
+                    trimmed = True
 
-                        if color_order == "GRB":
-                            val = (g << 16) | (r << 8) | b
-                        elif color_order == "RGB":
-                            val = (r << 16) | (g << 8) | b
-                        elif color_order == "BRG":
-                            val = (b << 16) | (r << 8) | g
-                        else:
-                            val = (r << 16) | (b << 8) | g
-                        port_colors.append(val)
+                for frame_idx in range(total_frames):
+                    offset = frame_idx * raw_frame_size
+                    frame = payload[offset : offset + raw_frame_size]
 
-                    for bit in range(23, -1, -1):
-                        b0 = b1 = b2 = 0
-                        for p in range(ports):
-                            if (port_colors[p] >> bit) & 1:
-                                if p < 8:
-                                    b0 |= 1 << p
-                                elif p < 16:
-                                    b1 |= 1 << (p - 8)
-                                else:
-                                    b2 |= 1 << (p - 16)
-                        output_data.extend((b0, b1, b2))
+                    for led_idx in range(leds_per_port):
+                        port_colors = []
+                        for physical_p in range(ports):
+                            logical_p = port_map[physical_p]
+                            actual_led = (
+                                (leds_per_port - 1 - led_idx)
+                                if (zigzag and logical_p % 2 == 1)
+                                else led_idx
+                            )
+                            pixel_index = (logical_p * leds_per_port) + actual_led
+
+                            r = frame[pixel_index * 3]
+                            g = frame[pixel_index * 3 + 1]
+                            b = frame[pixel_index * 3 + 2]
+
+                            c0, c1, c2 = self.reorder_rgb(r, g, b, color_order)
+                            val = (c0 << 16) | (c1 << 8) | c2
+                            port_colors.append(val)
+
+                        for bit in range(23, -1, -1):
+                            b0 = b1 = b2 = 0
+                            for p in range(ports):
+                                if (port_colors[p] >> bit) & 1:
+                                    if p < 8:
+                                        b0 |= 1 << p
+                                    elif p < 16:
+                                        b1 |= 1 << (p - 8)
+                                    else:
+                                        b2 |= 1 << (p - 16)
+                            output_data.extend((b0, b1, b2))
 
             with open(out_path, "wb") as out:
                 out.write(output_data)
@@ -307,7 +369,7 @@ class ShaniPixelMaster:
                 msg += "\n(Note: Trimmed to fit flash chip size)"
 
             self.status_label.config(
-                text=f"Success! {total_frames} frames ({size_kb:.1f} KB)", fg="#16a34a"
+                text=f"Success! {total_frames} frames ({size_mb:.2f} MB)", fg="#16a34a"
             )
             messagebox.showinfo("Success", msg)
 
