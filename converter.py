@@ -3,7 +3,6 @@ import struct
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-
 class ShaniPixelMaster:
     def __init__(self, root):
         self.root = root
@@ -17,7 +16,7 @@ class ShaniPixelMaster:
         self.leds_var = tk.StringVar(value="50")
         self.color_var = tk.StringVar(value="GRB")
         self.chip_var = tk.StringVar(value="W25Q64 (8 MB)")
-        self.format_var = tk.StringVar(value="K69008D Header + Direct RGB (8MB Full)")
+        self.format_var = tk.StringVar(value="K69008D Exact 1024B Header + RGB (8MB)")
         self.port_map_var = tk.StringVar(value="Standard (1-8, 9-16, 17-20)")
         self.wiring_var = tk.StringVar(value="Top-to-Bottom (Parallel)")
 
@@ -78,7 +77,7 @@ class ShaniPixelMaster:
             frame,
             textvariable=self.format_var,
             values=[
-                "K69008D Header + Direct RGB (8MB Full)",
+                "K69008D Exact 1024B Header + RGB (8MB)",
                 "Raw Parallel Bit-Packed (No Header)",
             ],
             state="readonly",
@@ -198,21 +197,49 @@ class ShaniPixelMaster:
         return list(range(ports))
 
     def detect_header_offset(self, data, raw_frame_size):
-        for candidate in (512, 1024, 256, 128, 64, 0):
+        for candidate in (1024, 512, 256, 128, 64, 0):
             if len(data) > candidate and (len(data) - candidate) % raw_frame_size == 0:
                 return candidate
         return 512 if len(data) > 512 else 0
 
-    def build_k69008d_header(self, ports, leds_per_port, total_frames, raw_frame_size):
-        header = bytearray(b"\x20" * 512)
-        header[0:2] = b"MI"
-        header[2:4] = b"\x20\x20"
-        port_sig = b"2222222122"
-        header[4 : 4 + len(port_sig)] = port_sig
-        header[14:16] = b"\x20\x20"
-        struct.pack_into("<HHII", header, 16, ports, leds_per_port, total_frames, raw_frame_size)
-        for i in range(28, 64):
-            header[i] = 0x00
+    def build_k69008d_header(self, ports, leds_per_port, total_frames):
+        """Builds exact 1024-byte (0x400) header matching working K69008D chip dump."""
+        header = bytearray(b"\xff" * 1024)
+        # 0x000 - 0x0DF exact control table from working dump
+        prefix = bytes.fromhex(
+            "0029012D00C9007D00C801F400BA0096"
+            "009600C9009600D1006C001000260064"
+            "0014001400140014001400F200150075"
+            "00FA0010004D00490011003200320032"
+            "00320032003200320031003200320018"
+            "0017008A0048006A0118001A00320014"
+            "00140014001000100010001000100010"
+            "00100010001000100010001000100010"
+            "00100010001000100010001000100010"
+            "00100010001000100010001000100010"
+            "00100010001000100010001000100010"
+            "00100010001000100010001000100010"
+            "0010001000100010"
+            "32FF14FF32FF14FF03E804FF01FF00FF"
+            "00FF32FF"
+        )
+        header[0 : len(prefix)] = prefix
+        # Update dynamic ports, leds_per_port, and total_pixels (Big Endian)
+        total_pixels = ports * leds_per_port
+        header[0xC8] = leds_per_port & 0xFF
+        header[0xCA] = ports & 0xFF
+        header[0xCC] = leds_per_port & 0xFF
+        header[0xCE] = ports & 0xFF
+        struct.pack_into(">H", header, 0xD0, total_pixels)
+        header[0xDA] = leds_per_port & 0xFF
+
+        # 0x100 - 0x163 single-effect playlist table (1 effect = 0x01)
+        header[0x100] = 0x01
+        header[0x101] = 0x01
+        header[0x102] = 0x02
+
+        # 0x200 - 0x263 LEDs count per slot
+        header[0x200] = leds_per_port & 0xFF
         return header
 
     def reorder_rgb(self, r, g, b, color_order):
@@ -257,7 +284,7 @@ class ShaniPixelMaster:
             color_order = self.color_var.get()
             port_map = self.get_port_mapping(ports)
             zigzag = "Zig-Zag" in self.wiring_var.get()
-            use_header_rgb = "K69008D Header" in self.format_var.get()
+            use_header_rgb = "K69008D Exact" in self.format_var.get()
 
             with open(in_path, "rb") as f:
                 data = f.read()
@@ -283,14 +310,14 @@ class ShaniPixelMaster:
             trimmed = False
 
             if use_header_rgb:
-                usable_bytes = max_chip_bytes - 512
+                usable_bytes = max_chip_bytes - 1024
                 max_allowed_frames = usable_bytes // raw_frame_size
                 if total_frames > max_allowed_frames:
                     total_frames = max_allowed_frames
                     trimmed = True
 
                 output_data.extend(
-                    self.build_k69008d_header(ports, leds_per_port, total_frames, raw_frame_size)
+                    self.build_k69008d_header(ports, leds_per_port, total_frames)
                 )
 
                 for frame_idx in range(total_frames):
@@ -376,7 +403,6 @@ class ShaniPixelMaster:
         except Exception as e:
             self.status_label.config(text="Error occurred.", fg="#dc2626")
             messagebox.showerror("Error", f"Error:\n{str(e)}")
-
 
 if __name__ == "__main__":
     root = tk.Tk()
